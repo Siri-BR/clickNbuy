@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en" th:lang="${#locale}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>clickNbuy Checkout</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --nav-bg: #131921;
+            --accent: #ffd814;
+            --accent-hover: #f7ca00;
+            --dark-color: #0f1111;
+            --link-color: #007185;
+            --bg-light: #eaeded;
+            --white: #ffffff;
+            --border-color: #d5d9d9;
+        }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-light); color: var(--dark-color); min-height: 100vh; }
+        .checkout-header { background: var(--nav-bg); padding: 1rem 0; text-align: center; }
+        .brand-logo { color: var(--white); font-weight: 800; font-size: 2rem; letter-spacing: -0.5px; text-decoration: none; }
+        .brand-logo span { color: #f3a847; }
+        .checkout-container { max-width: 1000px; margin: 2rem auto; }
+        .step-card { background: var(--white); border-radius: 8px; border: 1px solid var(--border-color); padding: 1.5rem; margin-bottom: 1rem; }
+        .step-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 1.5rem; color: #c45500; }
+        .step-title span { color: var(--dark-color); margin-right: 10px; }
+        .summary-box { background: var(--white); border: 1px solid var(--border-color); border-radius: 8px; padding: 1.5rem; position: sticky; top: 1rem; }
+        .place-order-btn { background: var(--accent); border: 1px solid #fcd200; color: var(--dark-color); width: 100%; padding: 0.6rem; border-radius: 8px; font-weight: 500; font-size: 1rem; transition: background 0.2s; text-decoration: none; display: block; text-align: center; box-shadow: 0 2px 5px rgba(15,17,17,.15); margin-bottom: 1rem; cursor: pointer; }
+        .place-order-btn:hover { background: var(--accent-hover); }
+        .summary-divider { border-bottom: 1px solid var(--border-color); margin: 15px 0; }
+        .summary-row { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 5px; }
+        .summary-total { font-size: 1.2rem; font-weight: 700; color: #b12704; }
+
+        /* Payment Method Styles */
+        .payment-option { border: 1px solid var(--border-color); border-radius: 4px; padding: 12px 15px; margin-bottom: 10px; display: flex; align-items: center; gap: 10px; background: #f8f9fa; cursor: pointer; }
+        .payment-option:hover { background: #f0f2f2; }
+        .payment-option.active { background: #fdfaf6; border-color: #f3a847; box-shadow: 0 0 0 2px rgba(243,168,71,0.3); }
+        .payment-option input[type="radio"] { accent-color: #f3a847; width: 1.2rem; height: 1.2rem; }
+        .payment-panel { display: none; background: #fafafa; border: 1px dashed #ddd; border-radius: 8px; padding: 1.5rem; margin-top: 10px; }
+        .payment-panel.active { display: block; }
+
+        /* UPI Panel */
+        .qr-wrapper { display: flex; flex-direction: column; align-items: center; text-align: center; }
+        .qr-img { width: 200px; height: 200px; border: 8px solid white; box-shadow: 0 4px 16px rgba(0,0,0,0.15); border-radius: 8px; }
+        .upi-id-box { background: white; border: 1px solid #ddd; border-radius: 6px; padding: 10px 20px; font-family: monospace; font-size: 1.1rem; font-weight: 700; margin: 10px 0; }
+
+        /* Card Panel */
+        .card-input { border: 1px solid #ddd; border-radius: 6px; padding: 10px; width: 100%; font-size: 1rem; margin-bottom: 10px; }
+        .card-input:focus { outline: 2px solid #f3a847; border-color: #f3a847; }
+
+        /* Demo Pay Button */
+        .demo-pay-btn { background: #0c831f; color: white; border: none; padding: 10px 30px; border-radius: 100px; font-weight: 700; width: 100%; font-size: 1rem; cursor: pointer; margin-top: 10px; transition: background 0.2s; }
+        .demo-pay-btn:hover { background: #0a6919; }
+        .demo-pay-btn.loading { background: #888; cursor: not-allowed; }
+
+        .product-item { display: flex; gap: 1rem; margin-bottom: 1rem; }
+        .product-image { width: 60px; height: 60px; object-fit: contain; }
+
+        /* Loading overlay */
+        #paymentLoadingOverlay {
+            display: none;
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.6);
+            z-index: 9999;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+        .spinner-ring { width: 60px; height: 60px; border: 5px solid rgba(255,255,255,0.2); border-top-color: #ffd814; border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 1rem; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .netbanking-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; }
+        .bank-option { border: 1px solid #ddd; border-radius: 6px; padding: 10px; text-align: center; cursor: pointer; background: white; font-size: 0.85rem; transition: all 0.2s; }
+        .bank-option:hover, .bank-option.selected { border-color: #f3a847; background: #fdfaf6; }
+        .bank-option i { display: block; font-size: 1.5rem; margin-bottom: 5px; color: #131921; }
+    </style>
+</head>
+<body>
+
+    <!-- Loading Overlay -->
+    <div id="paymentLoadingOverlay">
+        <div class="spinner-ring"></div>
+        <h5>Processing Payment...</h5>
+        <p style="font-size: 0.9rem; opacity: 0.8;">Please wait, do not close this window</p>
+    </div>
+
+    <div class="checkout-header">
+        <a href="/" class="brand-logo">click<span>N</span>buy</a>
+        <div class="text-white mt-1" style="font-size: 1.2rem;">Secure Checkout <i class="bi bi-lock-fill" style="font-size: 0.9rem;"></i></div>
+    </div>
+
+    <!-- Hidden form for submitting order -->
+    <form id="orderForm" method="get" action="/user/payment/success">
+        <input type="hidden" name="paymentId" id="hPaymentId">
+        <input type="hidden" name="orderId" id="hOrderId">
+        <input type="hidden" name="signature" id="hSignature">
+        <input type="hidden" name="address" id="hAddress">
+    </form>
+
+    <div class="container checkout-container">
+        <div class="row g-4">
+            <div class="col-lg-8">
+
+                <!-- Step 1: Address -->
+                <div class="step-card">
+                    <div class="step-title"><span>1</span> Delivery Address</div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold" style="font-size:0.9rem;">Full Name</label>
+                            <input type="text" class="form-control form-control-sm" th:value="${user.name}" readonly>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold" style="font-size:0.9rem;">Phone</label>
+                            <input type="tel" class="form-control form-control-sm" th:value="${user.mobile}" readonly>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-bold" style="font-size:0.9rem;">Full Delivery Address *</label>
+                            <textarea id="deliveryAddress" class="form-control" rows="2" placeholder="e.g., 123, MG Road, Bengaluru - 560001" required></textarea>
+                            <div class="text-danger mt-1" id="addressError" style="display:none; font-size:0.85rem;">⚠ Please enter a delivery address.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Payment -->
+                <div class="step-card">
+                    <div class="step-title"><span>2</span> Choose Payment Method</div>
+
+                    <!-- COD -->
+                    <label class="payment-option" onclick="selectPayment('cod', this)">
+                        <input type="radio" name="paymentMethod" value="COD" checked id="radioCOD">
+                        <i class="bi bi-cash-stack text-success fs-5"></i>
+                        <div><div class="fw-bold">Cash on Delivery (COD)</div><small class="text-muted">Pay when your order arrives</small></div>
+                        <span class="ms-auto badge bg-success">Recommended</span>
+                    </label>
+                    <div class="payment-panel active" id="panel-cod">
+                        <div class="text-center py-2">
+                            <i class="bi bi-truck text-success" style="font-size:2rem;"></i>
+                            <p class="fw-bold mb-1 mt-2">Cash on Delivery Selected</p>
+                            <p class="text-muted mb-0" style="font-size:0.85rem;">Pay in cash when your order is delivered to your doorstep.</p>
+                        </div>
+                    </div>
+
+                    <!-- UPI -->
+                    <label class="payment-option" onclick="selectPayment('upi', this)">
+                        <input type="radio" name="paymentMethod" value="UPI" id="radioUPI">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/UPI-Logo-vector.svg/200px-UPI-Logo-vector.svg.png" height="22" alt="UPI">
+                        <div><div class="fw-bold">UPI Payment</div><small class="text-muted">Google Pay, PhonePe, Paytm & more</small></div>
+                    </label>
+                    <div class="payment-panel" id="panel-upi">
+                        <div class="qr-wrapper">
+                            <p class="fw-bold mb-2">Scan QR to Pay</p>
+                            <!-- Generate a demo QR code using a free API -->
+                            <img class="qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa=clicknbuy@okaxis%26pn=clickNbuy%26am=AMOUNT%26cu=INR%26tn=Order+Payment" alt="UPI QR Code">
+                            <div class="upi-id-box mt-3"><i class="bi bi-phone me-2"></i>clicknbuy@okaxis</div>
+                            <small class="text-muted mb-3">or enter UPI ID manually in your app</small>
+                            <hr class="w-100">
+                            <p class="text-muted" style="font-size: 0.85rem;">After payment, click the button below to confirm your order</p>
+                            <button type="button" class="demo-pay-btn" onclick="simulatePayment()">
+                                <i class="bi bi-check-circle-fill me-2"></i>I have paid - Confirm Order
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Card -->
+                    <label class="payment-option" onclick="selectPayment('card', this)">
+                        <input type="radio" name="paymentMethod" value="CARD" id="radioCARD">
+                        <i class="bi bi-credit-card-2-front text-primary fs-5"></i>
+                        <div><div class="fw-bold">Credit / Debit Card</div><small class="text-muted">Visa, Mastercard, RuPay</small></div>
+                    </label>
+                    <div class="payment-panel" id="panel-card">
+                        <div class="row">
+                            <div class="col-12 mb-2">
+                                <label class="form-label fw-bold" style="font-size:0.85rem;">Card Number</label>
+                                <input type="text" class="card-input" placeholder="1234 5678 9012 3456" maxlength="19" id="cardNumber" oninput="formatCardNumber(this)">
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <label class="form-label fw-bold" style="font-size:0.85rem;">Expiry Date</label>
+                                <input type="text" class="card-input" placeholder="MM / YY" maxlength="7" id="cardExpiry" oninput="formatExpiry(this)">
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <label class="form-label fw-bold" style="font-size:0.85rem;">CVV</label>
+                                <input type="password" class="card-input" placeholder="•••" maxlength="3" id="cardCVV">
+                            </div>
+                            <div class="col-12">
+                                <button type="button" class="demo-pay-btn" onclick="simulatePayment()">
+                                    <i class="bi bi-shield-lock-fill me-2"></i>Pay Securely
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- NetBanking -->
+                    <label class="payment-option" onclick="selectPayment('netbanking', this)">
+                        <input type="radio" name="paymentMethod" value="NETBANKING" id="radioNET">
+                        <i class="bi bi-bank text-dark fs-5"></i>
+                        <div><div class="fw-bold">Net Banking</div><small class="text-muted">All major Indian banks</small></div>
+                    </label>
+                    <div class="payment-panel" id="panel-netbanking">
+                        <p class="fw-bold mb-3">Select your bank</p>
+                        <div class="netbanking-grid" id="bankGrid">
+                            <div class="bank-option" onclick="selectBank(this, 'SBI')"><i class="bi bi-building-fill-check"></i>SBI</div>
+                            <div class="bank-option" onclick="selectBank(this, 'HDFC')"><i class="bi bi-building-fill-check"></i>HDFC</div>
+                            <div class="bank-option" onclick="selectBank(this, 'ICICI')"><i class="bi bi-building-fill-check"></i>ICICI</div>
+                            <div class="bank-option" onclick="selectBank(this, 'Axis')"><i class="bi bi-building-fill-check"></i>Axis</div>
+                            <div class="bank-option" onclick="selectBank(this, 'Kotak')"><i class="bi bi-building-fill-check"></i>Kotak</div>
+                            <div class="bank-option" onclick="selectBank(this, 'BOB')"><i class="bi bi-building-fill-check"></i>Bank of Baroda</div>
+                        </div>
+                        <button type="button" class="demo-pay-btn mt-2" id="netbankingPayBtn" onclick="simulatePayment()" disabled style="background: #aaa;">
+                            <i class="bi bi-arrow-right-circle-fill me-2"></i>Proceed to Bank
+                        </button>
+                    </div>
+
+                    <!-- Wallets -->
+                    <label class="payment-option" onclick="selectPayment('wallet', this)">
+                        <input type="radio" name="paymentMethod" value="WALLET" id="radioWALLET">
+                        <i class="bi bi-wallet2 text-warning fs-5"></i>
+                        <div><div class="fw-bold">Wallets</div><small class="text-muted">Paytm, Amazon Pay, Mobikwik</small></div>
+                    </label>
+                    <div class="payment-panel" id="panel-wallet">
+                        <div class="d-flex gap-3 flex-wrap">
+                            <button type="button" class="btn btn-outline-secondary" onclick="simulatePayment()"><i class="bi bi-phone me-1"></i>Paytm</button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="simulatePayment()"><i class="bi bi-amazon me-1"></i>Amazon Pay</button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="simulatePayment()"><i class="bi bi-phone-vibrate me-1"></i>Mobikwik</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Review Items -->
+                <div class="step-card">
+                    <div class="step-title"><span>3</span> Review Items</div>
+                    <div class="text-success fw-bold mb-3"><i class="bi bi-lightning-fill me-1"></i>Fast Delivery: Tomorrow by 9 PM</div>
+                    <div class="product-item" th:each="item : ${items}">
+                        <img th:src="${item.product.imageLink}" th:alt="${item.product.name}" class="product-image">
+                        <div>
+                            <div class="fw-bold" th:text="${item.product.name}" style="font-size:0.95rem;"></div>
+                            <div class="text-danger fw-bold">₹<span th:text="${#numbers.formatDecimal(item.product.price, 0, 'COMMA', 2, 'POINT')}"></span></div>
+                            <div style="font-size:0.85rem;">Qty: <span th:text="${item.quantity}"></span></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right: Summary -->
+            <div class="col-lg-4">
+                <div class="summary-box">
+                    <button type="button" class="place-order-btn" id="mainPlaceOrderBtn" onclick="handlePlaceOrder()">
+                        Place Your Order
+                    </button>
+                    <div class="text-center text-muted mb-3" style="font-size:0.75rem;">
+                        By placing your order, you agree to clickNbuy's privacy notice and conditions of use.
+                    </div>
+                    <div class="fw-bold mb-2">Order Summary</div>
+                    <div class="summary-row">
+                        <span>Items:</span>
+                        <span>₹<span th:text="${#numbers.formatDecimal(total, 0, 'COMMA', 2, 'POINT')}"></span></span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Delivery:</span>
+                        <span class="text-success">FREE</span>
+                    </div>
+                    <div class="summary-divider"></div>
+                    <div class="summary-row summary-total">
+                        <span>Order Total:</span>
+                        <span>₹<span th:text="${#numbers.formatDecimal(total, 0, 'COMMA', 2, 'POINT')}"></span></span>
+                    </div>
+                    <div class="mt-3 p-2 bg-light border rounded" style="font-size:0.8rem;">
+                        <i class="bi bi-shield-check text-success"></i> <strong>Safe & Secure.</strong> 100% Authentic Products.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let selectedPaymentMethod = 'COD';
+        let selectedBank = null;
+
+        function selectPayment(method, el) {
+            // Remove active from all options and panels
+            document.querySelectorAll('.payment-option').forEach(o => o.classList.remove('active'));
+            document.querySelectorAll('.payment-panel').forEach(p => p.classList.remove('active'));
+
+            el.classList.add('active');
+            document.getElementById('panel-' + method).classList.add('active');
+            selectedPaymentMethod = method.toUpperCase();
+        }
+
+        function selectBank(el, bank) {
+            document.querySelectorAll('.bank-option').forEach(b => b.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedBank = bank;
+            const btn = document.getElementById('netbankingPayBtn');
+            btn.disabled = false;
+            btn.style.background = '';
+        }
+
+        function validateAddress() {
+            const addr = document.getElementById('deliveryAddress').value.trim();
+            if (!addr) {
+                document.getElementById('addressError').style.display = 'block';
+                document.getElementById('deliveryAddress').focus();
+                return null;
+            }
+            document.getElementById('addressError').style.display = 'none';
+            return addr;
+        }
+
+        function handlePlaceOrder() {
+            // For COD, submit directly
+            const method = selectedPaymentMethod;
+            if (method === 'COD') {
+                simulatePayment();
+            } else {
+                // Scroll to payment section and show alert
+                document.querySelectorAll('.payment-panel').forEach(p => p.classList.remove('active'));
+                document.getElementById('panel-' + method.toLowerCase()).classList.add('active');
+                document.querySelector('.step-card:nth-child(2)').scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        function simulatePayment() {
+            const addr = validateAddress();
+            if (!addr) return;
+
+            // Show loading overlay
+            const overlay = document.getElementById('paymentLoadingOverlay');
+            overlay.style.display = 'flex';
+
+            setTimeout(function() {
+                // Generate fake IDs
+                const paymentId = 'pay_DEMO' + Math.random().toString(36).substr(2, 9).toUpperCase();
+                const orderId   = 'order_DEMO' + Math.random().toString(36).substr(2, 9).toUpperCase();
+                const signature = 'sig_DEMO' + Math.random().toString(36).substr(2, 15);
+
+                document.getElementById('hPaymentId').value = paymentId;
+                document.getElementById('hOrderId').value   = orderId;
+                document.getElementById('hSignature').value = signature;
+                document.getElementById('hAddress').value   = addr;
+                document.getElementById('orderForm').submit();
+            }, 2500); // 2.5s fake processing delay
+        }
+
+        // Card formatting
+        function formatCardNumber(el) {
+            let v = el.value.replace(/\D/g, '').substring(0, 16);
+            el.value = v.match(/.{1,4}/g)?.join(' ') || v;
+        }
+        function formatExpiry(el) {
+            let v = el.value.replace(/\D/g, '').substring(0, 4);
+            if (v.length >= 2) v = v.substring(0,2) + ' / ' + v.substring(2);
+            el.value = v;
+        }
+    </script>
+</body>
+</html>

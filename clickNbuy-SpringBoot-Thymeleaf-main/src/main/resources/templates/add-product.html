@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Add Product — clickNbuy Admin</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --nav-bg:#131921; --accent:#ffd814; --dark:#0f1111; --white:#fff; }
+body { font-family:'Inter',sans-serif; background:#f4f6f9; color:var(--dark); }
+.admin-nav { background:var(--nav-bg); padding:0.7rem 1.5rem; display:flex; align-items:center; justify-content:space-between; }
+.brand-logo { color:var(--white); font-weight:800; font-size:1.6rem; text-decoration:none; }
+.brand-logo span { color:#f3a847; }
+.form-wrap { max-width:650px; margin:2rem auto; padding:0 1rem; }
+.form-card { background:#fff; border-radius:10px; box-shadow:0 1px 4px rgba(0,0,0,0.1); padding:2rem; }
+.form-title { font-size:1.4rem; font-weight:700; margin-bottom:0.25rem; }
+.field-ctrl { padding:0.6rem 1rem; border:1px solid #ddd; border-radius:8px; width:100%; font-family:'Inter'; font-size:0.92rem; transition:all 0.2s; outline:none; }
+.field-ctrl:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(255,216,20,0.15); }
+.submit-btn { background:var(--accent); border:1px solid #fcd200; color:var(--dark); width:100%; padding:0.7rem; border-radius:8px; font-weight:700; font-size:1rem; cursor:pointer; transition:all 0.2s; margin-top:0.5rem; }
+.submit-btn:hover { background:#f7ca00; }
+.preview-img { max-width:100%; max-height:150px; border-radius:8px; margin-top:0.5rem; display:none; }
+</style>
+</head>
+<body>
+<nav class="admin-nav">
+  <a href="/" class="brand-logo">click<span>N</span>buy</a>
+  <div class="d-flex gap-3 align-items-center">
+    <a href="/admin/dashboard" class="text-white text-decoration-none" style="font-size:0.9rem;"><i class="bi bi-arrow-left me-1"></i>Back to Dashboard</a>
+    <a href="/logout" class="btn btn-sm btn-outline-light">Logout</a>
+  </div>
+</nav>
+<div class="form-wrap">
+  <div class="form-card">
+    <h4 class="form-title"><i class="bi bi-plus-circle text-warning me-2"></i>Add New Product</h4>
+    <p class="text-muted mb-3" style="font-size:0.9rem;">Fill in the details to add a new product to your inventory.</p>
+    <form action="/admin/add-product" method="post" th:object="${productDto}" enctype="multipart/form-data">
+      <div class="mb-3">
+        <label class="form-label fw-bold" style="font-size:0.9rem;">Product Name</label>
+        <input type="text" class="field-ctrl" th:field="*{name}" placeholder="e.g. Sony WH-1000XM4" required>
+        <span class="text-danger" style="font-size:0.8rem;" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-bold" style="font-size:0.9rem;">Description</label>
+        <textarea class="field-ctrl" th:field="*{description}" rows="3" placeholder="Describe the product..." required style="resize:none;"></textarea>
+        <span class="text-danger" style="font-size:0.8rem;" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></span>
+      </div>
+      <div class="row g-3 mb-3">
+        <div class="col-6">
+          <label class="form-label fw-bold" style="font-size:0.9rem;">Price (₹)</label>
+          <input type="number" class="field-ctrl" th:field="*{price}" placeholder="e.g. 4999" min="0" step="0.01" required>
+          <span class="text-danger" style="font-size:0.8rem;" th:if="${#fields.hasErrors('price')}" th:errors="*{price}"></span>
+        </div>
+        <div class="col-6">
+          <label class="form-label fw-bold" style="font-size:0.9rem;">Stock Qty</label>
+          <input type="number" class="field-ctrl" th:field="*{stock}" placeholder="e.g. 50" min="0" required>
+          <span class="text-danger" style="font-size:0.8rem;" th:if="${#fields.hasErrors('stock')}" th:errors="*{stock}"></span>
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-bold" style="font-size:0.9rem;">Category</label>
+        <select class="field-ctrl" th:field="*{category}" required>
+          <option value="">Select Category</option>
+          <option value="Electronics">Electronics</option>
+          <option value="Fashion">Fashion</option>
+          <option value="Grocery">Grocery</option>
+          <option value="Beauty">Beauty</option>
+          <option value="Home &amp; Kitchen">Home &amp; Kitchen</option>
+          <option value="Mobiles">Mobiles</option>
+          <option value="Accessories">Accessories</option>
+          <option value="Books">Books</option>
+          <option value="Sports">Sports</option>
+          <option value="Toys">Toys</option>
+        </select>
+        <span class="text-danger" style="font-size:0.8rem;" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></span>
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-bold" style="font-size:0.9rem;">Product Image</label>
+        <input type="file" class="field-ctrl" th:field="*{image}" accept="image/*" id="imgInput" required>
+        <img id="preview" class="preview-img">
+        <span class="text-danger" style="font-size:0.8rem;" th:if="${#fields.hasErrors('image')}" th:errors="*{image}"></span>
+      </div>
+      <button type="submit" class="submit-btn"><i class="bi bi-plus-circle me-2"></i>Add Product</button>
+    </form>
+  </div>
+</div>
+<script>
+document.getElementById('imgInput').addEventListener('change',function(){
+  const f=this.files[0];if(!f)return;
+  const r=new FileReader();r.onload=e=>{const p=document.getElementById('preview');p.src=e.target.result;p.style.display='block';};r.readAsDataURL(f);
+});
+</script>
+</body>
+</html>

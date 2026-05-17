@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Admin Dashboard — clickNbuy</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --nav-bg:#131921; --accent:#ffd814; --dark:#0f1111; --sidebar-bg:#232f3e; --white:#fff; }
+body { font-family:'Inter',sans-serif; background:#f4f6f9; color:var(--dark); }
+.admin-nav { background:var(--nav-bg); padding:0.7rem 1.5rem; display:flex; align-items:center; justify-content:space-between; }
+.brand-logo { color:var(--white); font-weight:800; font-size:1.6rem; text-decoration:none; }
+.brand-logo span { color:#f3a847; }
+.admin-badge { background:var(--accent); color:#111; padding:3px 12px; border-radius:100px; font-size:0.8rem; font-weight:700; }
+.sidebar { width:230px; background:var(--sidebar-bg); min-height:calc(100vh - 55px); padding:1.5rem 0; flex-shrink:0; }
+.sidebar-link { display:flex; align-items:center; gap:10px; padding:10px 20px; color:#ccc; text-decoration:none; font-size:0.9rem; transition:all 0.2s; border-left:3px solid transparent; }
+.sidebar-link:hover,.sidebar-link.active { color:white; background:rgba(255,255,255,0.08); border-left-color:var(--accent); }
+.sidebar-link i { font-size:1.1rem; }
+.main-content { flex-grow:1; padding:2rem; }
+.stats-card { background:white; border-radius:10px; padding:1.25rem 1.5rem; box-shadow:0 1px 4px rgba(0,0,0,0.08); display:flex; align-items:center; gap:1rem; }
+.stats-icon { width:50px; height:50px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1.5rem; }
+.products-table-card { background:white; border-radius:10px; box-shadow:0 1px 4px rgba(0,0,0,0.08); overflow:hidden; }
+.table-header { padding:1.25rem 1.5rem; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #eee; }
+.table th { font-size:0.8rem; text-transform:uppercase; color:#666; font-weight:600; background:#f8f9fa; }
+.table td { vertical-align:middle; font-size:0.9rem; }
+.product-img-cell { width:50px; height:50px; object-fit:contain; border-radius:6px; background:#f4f6f9; padding:4px; }
+.category-badge { font-size:0.75rem; padding:3px 8px; border-radius:100px; background:#e7f3ff; color:#0066cc; font-weight:500; }
+.stock-low { color:#dc3545; font-weight:700; }
+.stock-ok { color:#198754; font-weight:600; }
+.btn-add-product { background:var(--accent); border:none; color:#111; font-weight:700; padding:8px 18px; border-radius:6px; text-decoration:none; font-size:0.9rem; }
+.btn-add-product:hover { background:#f7ca00; color:#111; }
+.credentials-box { background:#1e1e2e; color:#a6e3a1; border-radius:10px; padding:1.2rem 1.5rem; font-family:monospace; font-size:0.9rem; }
+.credentials-box .label { color:#cba6f7; }
+</style>
+</head>
+<body>
+<nav class="admin-nav">
+  <a href="/" class="brand-logo">click<span>N</span>buy <span class="admin-badge ms-2">Admin</span></a>
+  <div class="d-flex align-items-center gap-3">
+    <span class="text-white" style="font-size:0.9rem;"><i class="bi bi-person-circle me-1"></i>admin@gmail.com</span>
+    <a href="/logout" class="btn btn-sm btn-outline-light">Logout</a>
+  </div>
+</nav>
+<div class="d-flex">
+  <div class="sidebar">
+    <a href="/admin/dashboard" class="sidebar-link active"><i class="bi bi-speedometer2"></i> Dashboard</a>
+    <a href="/admin/add-product" class="sidebar-link"><i class="bi bi-plus-circle"></i> Add Product</a>
+    <a href="/admin/dashboard" class="sidebar-link"><i class="bi bi-boxes"></i> All Products</a>
+    <hr style="border-color:rgba(255,255,255,0.1);margin:10px 15px;">
+    <a href="/" class="sidebar-link"><i class="bi bi-shop"></i> View Store</a>
+    <a href="/logout" class="sidebar-link text-danger"><i class="bi bi-box-arrow-right"></i> Logout</a>
+  </div>
+  <div class="main-content">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h4 class="fw-bold mb-0">Product Management</h4>
+        <p class="text-muted mb-0" style="font-size:0.9rem;">Manage all your store products in one place</p>
+      </div>
+      <a href="/admin/add-product" class="btn-add-product"><i class="bi bi-plus-lg me-1"></i>Add New Product</a>
+    </div>
+    <div class="row g-3 mb-4">
+      <div class="col-sm-6 col-lg-3">
+        <div class="stats-card"><div class="stats-icon" style="background:#e7f3ff;color:#0066cc;"><i class="bi bi-box-seam"></i></div><div><div class="text-muted" style="font-size:0.8rem;">Total Products</div><div class="fw-bold fs-5" th:text="${#lists.size(products)}">0</div></div></div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="stats-card"><div class="stats-icon" style="background:#fef3e2;color:#e67e22;"><i class="bi bi-exclamation-triangle"></i></div><div><div class="text-muted" style="font-size:0.8rem;">Low Stock (&lt;10)</div><div class="fw-bold fs-5" th:text="${products.stream().filter(p -> p.stock < 10).count()}">0</div></div></div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="stats-card"><div class="stats-icon" style="background:#f0fdf4;color:#198754;"><i class="bi bi-check-circle"></i></div><div><div class="text-muted" style="font-size:0.8rem;">In Stock</div><div class="fw-bold fs-5" th:text="${products.stream().filter(p -> p.stock >= 10).count()}">0</div></div></div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="stats-card"><div class="stats-icon" style="background:#f3e8ff;color:#7c3aed;"><i class="bi bi-tags"></i></div><div><div class="text-muted" style="font-size:0.8rem;">Categories</div><div class="fw-bold fs-5">10</div></div></div>
+      </div>
+    </div>
+    <div class="credentials-box mb-4">
+      <div class="mb-1"><span class="label">// Default Admin Credentials</span></div>
+      <div><span class="label">email:</span> admin@gmail.com &nbsp;|&nbsp; <span class="label">password:</span> admin123</div>
+      <div><span class="label">demo user:</span> demo@gmail.com &nbsp;|&nbsp; <span class="label">password:</span> demo123</div>
+    </div>
+    <div class="products-table-card">
+      <div class="table-header">
+        <h6 class="fw-bold mb-0">All Products (<span th:text="${#lists.size(products)}"></span>)</h6>
+        <input type="text" id="tableSearch" class="form-control form-control-sm" placeholder="Search products..." style="width:200px;" oninput="filterTable()">
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0" id="productsTable">
+          <thead><tr><th style="width:60px;">Image</th><th>Product Name</th><th>Category</th><th>Price (₹)</th><th>Stock</th><th style="width:160px;">Actions</th></tr></thead>
+          <tbody>
+            <tr th:each="product : ${products}" class="product-row">
+              <td><img th:src="${product.imageLink}" class="product-img-cell"></td>
+              <td><div class="fw-bold" style="font-size:0.9rem;" th:text="${product.name}"></div><div class="text-muted" style="font-size:0.78rem;max-width:250px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" th:text="${product.description}"></div></td>
+              <td><span class="category-badge" th:text="${product.category}"></span></td>
+              <td class="fw-bold">₹<span th:text="${#numbers.formatDecimal(product.price,0,'COMMA',2,'POINT')}"></span></td>
+              <td><span th:classappend="${product.stock < 10 ? 'stock-low' : 'stock-ok'}" th:text="${product.stock}"></span><span th:if="${product.stock < 10}" class="text-danger" style="font-size:0.75rem;"> ⚠ Low</span></td>
+              <td>
+                <a th:href="'/admin/edit/'+${product.id}" class="btn btn-sm btn-outline-primary me-1"><i class="bi bi-pencil"></i> Edit</a>
+                <a th:href="'/admin/delete/'+${product.id}" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this product?')"><i class="bi bi-trash"></i></a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div th:if="${#lists.isEmpty(products)}" class="text-center py-5">
+        <i class="bi bi-box-seam text-muted" style="font-size:3rem;"></i>
+        <h5 class="mt-3">No Products Yet</h5>
+        <a href="/admin/add-product" class="btn-add-product d-inline-block mt-2">Add First Product</a>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function filterTable(){const q=document.getElementById('tableSearch').value.toLowerCase();document.querySelectorAll('.product-row').forEach(r=>r.style.display=r.innerText.toLowerCase().includes(q)?'':'none');}
+</script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+$source = "c:\Users\sirib\Downloads\clickNbuy-SpringBoot-Thymeleaf-main\clickNbuy-SpringBoot-Thymeleaf-main"
+$parentTempDir = "c:\Users\sirib\Downloads\clickNbuy-SpringBoot-Thymeleaf-main\zip_temp"
+$tempDir = "c:\Users\sirib\Downloads\clickNbuy-SpringBoot-Thymeleaf-main\zip_temp\clickNbuy-SpringBoot-Thymeleaf-main"
+$zipPath = "c:\Users\sirib\Downloads\clickNbuy-SpringBoot-Thymeleaf-main\clickNbuy-updated.zip"
+
+Write-Output "Starting ZIP archival script..."
+Write-Output "Source: $source"
+Write-Output "Destination Zip: $zipPath"
+
+# Clean up any existing temp folder or zip file
+if (Test-Path $parentTempDir) {
+    Write-Output "Cleaning up existing temp directory: $parentTempDir"
+    Remove-Item -Recurse -Force $parentTempDir
+}
+if (Test-Path $zipPath) {
+    Write-Output "Removing existing ZIP file: $zipPath"
+    Remove-Item -Force $zipPath
+}
+
+# Create temp directories
+Write-Output "Creating temp directories..."
+New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
+
+# Define exclusion patterns (regex)
+$excludePatterns = @(
+    '\\target(\\|$)',
+    '\\node_modules(\\|$)',
+    '\\\.idea(\\|$)',
+    '\\\.git(\\|$)',
+    '\\\.vscode(\\|$)',
+    '\\\.settings(\\|$)',
+    '\\\.sts4-cache(\\|$)',
+    '\\build(\\|$)',
+    '\.iws$',
+    '\.iml$',
+    '\.ipr$',
+    '\.classpath$',
+    '\.project$',
+    '\.factorypath$',
+    '\.apt_generated$'
+)
+
+Write-Output "Copying files to temporary staging folder..."
+# Get all files and folders recursively
+Get-ChildItem -Path $source -Recurse | Where-Object {
+    $itemPath = $_.FullName
+    $exclude = $false
+    foreach ($pattern in $excludePatterns) {
+        if ($itemPath -match $pattern) {
+            $exclude = $true
+            break
+        }
+    }
+    -not $exclude
+} | ForEach-Object {
+    $relative = $_.FullName.Substring($source.Length + 1)
+    if ($relative -ne "") {
+        $destPath = Join-Path $tempDir $relative
+        if ($_.PSIsContainer) {
+            if (-not (Test-Path $destPath)) {
+                New-Item -ItemType Directory -Path $destPath -Force | Out-Null
+            }
+        } else {
+            # Make sure parent directory exists
+            $parent = Split-Path $destPath
+            if (-not (Test-Path $parent)) {
+                New-Item -ItemType Directory -Path $parent -Force | Out-Null
+            }
+            Copy-Item -Path $_.FullName -Destination $destPath -Force
+        }
+    }
+}
+
+Write-Output "Compressing files into $zipPath..."
+Compress-Archive -Path $tempDir -DestinationPath $zipPath -Force
+
+Write-Output "Cleaning up temporary folder..."
+Remove-Item -Recurse -Force $parentTempDir
+
+if (Test-Path $zipPath) {
+    $fileSize = (Get-Item $zipPath).Length
+    Write-Output "Success! ZIP archive created successfully."
+    Write-Output "File Size: ($($fileSize / 1MB) MB) ($fileSize bytes)"
+} else {
+    Write-Error "Failed to create ZIP archive."
+}

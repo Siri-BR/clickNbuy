@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>My Cart — clickNbuy</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --nav-bg:#131921; --accent:#ffd814; --accent-hover:#f7ca00; --dark:#0f1111; --link:#007185; --bg:#eaeded; --white:#fff; --border:#d5d9d9; }
+body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--dark); }
+.navbar-custom { background:var(--nav-bg); padding:0.8rem 1rem; }
+.brand-logo { color:var(--white); font-weight:800; font-size:1.75rem; letter-spacing:-0.5px; text-decoration:none; }
+.brand-logo span { color:#f3a847; }
+.cart-wrap { max-width:1100px; margin:1.5rem auto; padding:0 1rem; }
+.cart-heading { font-size:1.75rem; font-weight:300; border-bottom:1px solid var(--border); padding-bottom:1rem; margin-bottom:1rem; }
+.cart-item-card { background:var(--white); border:1px solid var(--border); border-radius:4px; padding:1.25rem; margin-bottom:0.75rem; }
+.item-image { width:120px; height:120px; object-fit:contain; }
+.item-name { font-weight:700; font-size:1rem; margin-bottom:0.25rem; }
+.item-category { font-size:0.8rem; color:var(--link); margin-bottom:0.5rem; }
+.item-price { color:#b12704; font-weight:700; font-size:1rem; }
+.qty-ctrl { display:flex; align-items:center; border:1px solid var(--border); border-radius:4px; overflow:hidden; width:fit-content; }
+.qty-btn { width:34px; height:34px; background:var(--bg); border:none; display:flex; align-items:center; justify-content:center; cursor:pointer; text-decoration:none; color:var(--dark); transition:background 0.2s; }
+.qty-btn:hover { background:#d5d9d9; color:var(--dark); }
+.qty-num { padding:0 12px; font-weight:700; border-left:1px solid var(--border); border-right:1px solid var(--border); height:34px; display:flex; align-items:center; }
+.summary-box { background:var(--white); border:1px solid var(--border); border-radius:4px; padding:1.25rem; position:sticky; top:1rem; }
+.proceed-btn { background:var(--accent); border:1px solid #fcd200; color:var(--dark); width:100%; padding:0.6rem; border-radius:8px; font-weight:500; font-size:1rem; transition:background 0.2s; text-decoration:none; display:block; text-align:center; box-shadow:0 2px 5px rgba(15,17,17,.15); margin-top:1rem; }
+.proceed-btn:hover { background:var(--accent-hover); color:var(--dark); }
+</style>
+</head>
+<body>
+<nav class="navbar-custom">
+  <div class="container-fluid d-flex align-items-center justify-content-between">
+    <a href="/" class="brand-logo">click<span>N</span>buy</a>
+    <a href="/logout" class="btn btn-sm btn-outline-light" style="font-size:0.85rem;">Sign Out</a>
+  </div>
+</nav>
+
+<div class="cart-wrap">
+  <div th:if="${#lists.isEmpty(items)}" class="text-center py-5 bg-white border rounded">
+    <i class="bi bi-cart3 text-muted" style="font-size:4rem;"></i>
+    <h5 class="mt-3">Your cart is empty</h5>
+    <a href="/" class="proceed-btn d-inline-block" style="width:auto;padding:0.5rem 2rem;margin-top:1rem;">Continue Shopping</a>
+  </div>
+
+  <div th:unless="${#lists.isEmpty(items)}">
+    <h1 class="cart-heading">Shopping Cart</h1>
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="cart-item-card" th:each="item : ${items}">
+          <div class="row g-3 align-items-start">
+            <div class="col-auto">
+              <img th:src="${item.product.imageLink}" th:alt="${item.product.name}" class="item-image">
+            </div>
+            <div class="col">
+              <div class="item-name" th:text="${item.product.name}"></div>
+              <div class="item-category" th:text="${item.product.category}"></div>
+              <div class="item-price">₹<span th:text="${#numbers.formatDecimal(item.product.price,0,'COMMA',2,'POINT')}"></span></div>
+              <div class="text-success mt-1" style="font-size:0.85rem;">In Stock</div>
+              <div class="d-flex align-items-center gap-3 mt-2">
+                <div class="qty-ctrl">
+                  <a th:href="'/user/cart/decrease/'+${item.id}" class="qty-btn"><i class="bi bi-dash"></i></a>
+                  <span class="qty-num" th:text="${item.quantity}"></span>
+                  <a th:href="'/user/cart/increase/'+${item.id}" class="qty-btn"><i class="bi bi-plus"></i></a>
+                </div>
+              </div>
+            </div>
+            <div class="col-auto text-end">
+              <div class="fw-bold">₹<span th:text="${#numbers.formatDecimal(item.product.price * item.quantity,0,'COMMA',2,'POINT')}"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="summary-box">
+          <div class="text-success fw-bold mb-2" style="font-size:0.9rem;"><i class="bi bi-check-circle me-1"></i>Your order qualifies for FREE Delivery.</div>
+          <div class="d-flex justify-content-between fw-bold fs-5 border-top pt-2">
+            <span>Subtotal (<span th:text="${#lists.size(items)}"></span> items):</span>
+            <span>₹<span th:text="${#numbers.formatDecimal(total,0,'COMMA',2,'POINT')}"></span></span>
+          </div>
+          <a href="/user/checkout" class="proceed-btn">Proceed to Buy</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
